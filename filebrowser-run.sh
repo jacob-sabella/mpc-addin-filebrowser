@@ -182,7 +182,9 @@ start() {
     fi
 }
 stop() {
-    trap - TERM INT HUP
+    # Ignored, not back to their defaults: systemd sends TERM to every process of the service, and again to those left
+    # once MPC has exited. The second one would end this script before it gets to the kill -9 below.
+    trap '' TERM INT HUP
     if [ -n "$FB" ] && alive "$FB"; then
         kill "$FB" 2>/dev/null
         i=0; while alive "$FB" && [ $i -lt 25 ]; do sleep 0.2; i=$((i + 1)); done
