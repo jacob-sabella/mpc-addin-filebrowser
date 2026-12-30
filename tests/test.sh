@@ -66,6 +66,15 @@ for SH in /bin/sh $(command -v busybox >/dev/null && echo busybox); do
     kill "$PID"; wait "$PID" 2>/dev/null || true
     check "filebrowser stopped after MPC exits" 'wait_for "gone $FB" && [ -e "$T/addin/fake.stopped" ]'
     check "script gone too" 'wait_for "gone $RUNNER"'
+    # systemd stops the service: TERM to all its processes, and again to those left once MPC has exited
+    setup; sed -i "s/^trap .* TERM\$/trap '' TERM/" "$T/addin/filebrowser"   # a FileBrowser that goes on running
+    mpc
+    check "filebrowser started again" 'wait_for "[ -s $T/addin/fake.pid ]"'
+    FB=$(cat "$T/addin/fake.pid" 2>/dev/null || echo 0); RUNNER=$(cat "$T/addin/run.pid")
+    kill "$PID" "$RUNNER"; wait "$PID" 2>/dev/null || true; sleep 3; kill "$RUNNER" 2>/dev/null || true
+    check "a FileBrowser that doesn't stop is killed, also when the script gets a second TERM" 'wait_for "gone $FB" || wait_for "gone $FB"'
+    check "the script finishes: pid files removed" 'wait_for "gone $RUNNER" && [ ! -e "$T/addin/run.pid" ] && [ ! -e "$T/addin/filebrowser.pid" ]'
+    kill -9 "$FB" 2>/dev/null || true
 done
 unset MPC_FILEBROWSER_ADDIN_SH
 
