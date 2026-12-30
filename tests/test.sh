@@ -24,7 +24,9 @@ field() { sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f"$2"; }   # fields counte
 
 # a fresh addin folder: the library, the script, a stand-in filebrowser and settings with the given extra lines
 setup() {
-    rm -rf "$T/addin"; mkdir -p "$T/addin"
+    # twice: the last run of the script logs "stopped" after its run.pid is gone, which can put a file back
+    rm -rf "$T/addin" 2>/dev/null || { sleep 1; rm -rf "$T/addin"; }
+    mkdir -p "$T/addin"
     cp "$T/mpc_filebrowser_addin.so" filebrowser-run.sh "$T/addin/"
     cat > "$T/addin/filebrowser" <<'EOF'
 #!/bin/sh
